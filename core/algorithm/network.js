@@ -42,17 +42,19 @@ export class Network {
 
         this.logger.addLog(this.currentStep, this.currentNode, this.heap)
 
+        if(this.getNode(this.currentNode).final) return;
 
         this.currentNode = this.nodes[this.currentNode].next
 
     }
 
     backward() {
-        if (this.currentStep <= 0) return;
+        if (this.currentStep <= 1) return;
 
         this.currentStep--;
 
         const prevLog = this.logger.getLog(this.currentStep);
+
         if (!prevLog) return;
 
         this.currentNode = prevLog.currentNode;
@@ -63,11 +65,13 @@ export class Network {
 
     startAt(id) {
         this.currentNode = id
-        this.logger.addLog(0, this.currentNode, this.heap)
     }
 
     getCurrentStepDescription() {
-        return this.getNode(this.currentNode).description
+        if(this.currentStep >= 1) {
+            return this.getNode(this.logger.getLog(this.currentStep).currentNode).description()
+        }
+        return this.getNode(this.currentNode).description()
     }
 
     isComplete() {

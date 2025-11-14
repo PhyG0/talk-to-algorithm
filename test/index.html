@@ -3,9 +3,82 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Binary Search Visualization</title>
+
+    <style>
+        body {
+            margin: 0;
+            background: #0a0a15;
+            font-family: "Inter", Arial, sans-serif;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Button container */
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 20;
+        }
+
+        /* Modern glass button */
+        .btn {
+            padding: 14px 32px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 12px;
+            border: 2px solid rgba(255,255,255,0.1);
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(8px);
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            letter-spacing: 0.5px;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+            transform: translateY(-3px);
+            border-color: rgba(255,255,255,0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0px);
+        }
+
+        /* Differentiate buttons */
+        .next {
+            background: rgba(75, 125, 255, 0.18);
+            border-color: rgba(75, 125, 255, 0.35);
+        }
+
+        .next:hover {
+            background: rgba(75, 125, 255, 0.30);
+        }
+
+        .prev {
+            background: rgba(244, 67, 54, 0.18);
+            border-color: rgba(244, 67, 54, 0.35);
+        }
+
+        .prev:hover {
+            background: rgba(244, 67, 54, 0.30);
+        }
+    </style>
 </head>
+
 <body>
+
+    <!-- Button Group -->
+    <div class="controls">
+        <button class="btn prev" id="prev">Previous</button>
+        <button class="btn next" id="next">Next</button>
+    </div>
+
     <script type="module" src="script.js"></script>
 </body>
 </html>

@@ -23,7 +23,7 @@ class Camera {
     this.controls = params.controls !== undefined ? params.controls : true
     
     // Axis settings
-    this.showAxes = params.showAxes !== undefined ? params.showAxes : true
+    this.showAxes = params.showAxes !== undefined ? params.showAxes : false
     this.axisColor = params.axisColor || 'rgba(128, 128, 128, 0.4)'
     this.axisWidth = params.axisWidth || 2
 
@@ -32,8 +32,8 @@ class Camera {
     this.dragStart = { x: 0, y: 0 }
     this.lastPos = { x: this.pos.x, y: this.pos.y }
     this.touchDistance = 0
+    this.touchCenter = { x: 0, y: 0 }
     this.lastZoom = this.zoom
-    this.lastTouchZoom = this.zoom
     
     // Zoom limits
     this.minZoom = params.minZoom || 0.1
@@ -48,7 +48,6 @@ class Camera {
     let finalY = this.offSet.y / this.zoom
 
     this.pos = new Vector(finalX, finalY)
-
   }
 
   _createControlUI() {
@@ -58,12 +57,14 @@ class Camera {
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: rgb(30, 30, 30);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 12px;
+      background: rgba(20, 20, 25, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 16px;
       z-index: 1000;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      min-width: 200px;
     `
 
     // Create header with collapse button
@@ -72,26 +73,30 @@ class Camera {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 10px;
+      padding: 12px 16px;
       cursor: pointer;
       user-select: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     `
 
     const headerTitle = document.createElement('span')
     headerTitle.textContent = 'Camera Controls'
     headerTitle.style.cssText = `
-      color: rgba(255, 255, 255, 0.9);
-      font-size: 12px;
+      color: rgba(255, 255, 255, 0.95);
+      font-size: 13px;
       font-weight: 600;
+      letter-spacing: 0.3px;
     `
 
     const collapseBtn = document.createElement('span')
     collapseBtn.textContent = '−'
     collapseBtn.style.cssText = `
       color: rgba(255, 255, 255, 0.6);
-      font-size: 16px;
+      font-size: 18px;
       line-height: 1;
-      transition: transform 0.2s;
+      transition: transform 0.2s, color 0.2s;
+      width: 20px;
+      text-align: center;
     `
 
     header.appendChild(headerTitle)
@@ -102,87 +107,129 @@ class Camera {
     content.style.cssText = `
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding: 0 12px 12px 12px;
+      gap: 10px;
+      padding: 16px;
       max-height: 500px;
       overflow: hidden;
-      transition: max-height 0.3s ease, opacity 0.3s ease;
+      transition: max-height 0.3s ease, opacity 0.3s ease, padding 0.3s ease;
     `
 
     let isCollapsed = false
+    header.onmouseenter = () => {
+      collapseBtn.style.color = 'rgba(255, 255, 255, 0.9)'
+    }
+    header.onmouseleave = () => {
+      collapseBtn.style.color = 'rgba(255, 255, 255, 0.6)'
+    }
     header.onclick = () => {
       isCollapsed = !isCollapsed
       if (isCollapsed) {
         content.style.maxHeight = '0'
         content.style.opacity = '0'
-        content.style.padding = '0 12px'
+        content.style.padding = '0 16px'
         collapseBtn.textContent = '+'
       } else {
         content.style.maxHeight = '500px'
         content.style.opacity = '1'
-        content.style.padding = '0 12px 12px 12px'
+        content.style.padding = '16px'
         collapseBtn.textContent = '−'
       }
     }
 
-    // Create buttons
-    const createButton = (text, active, onClick) => {
-      const btn = document.createElement('button')
-      btn.textContent = text
-      btn.style.cssText = `
-        background: ${active ? 'rgba(59, 130, 246, 0.8)' : 'rgba(255, 255, 255, 0.1)'};
-        color: white;
-        border: 1px solid rgba(255, 255, 255, 0.2);
-        border-radius: 8px;
-        padding: 8px 16px;
-        cursor: pointer;
-        font-size: 14px;
-        font-weight: 500;
-        transition: all 0.2s;
-        white-space: nowrap;
+    // Create toggle button (new style)
+    const createToggle = (label, isActive, onChange) => {
+      const container = document.createElement('div')
+      container.style.cssText = `
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
       `
-      btn.onmouseenter = () => {
-        btn.style.background = active ? 'rgba(59, 130, 246, 1)' : 'rgba(255, 255, 255, 0.2)'
+
+      const labelEl = document.createElement('span')
+      labelEl.textContent = label
+      labelEl.style.cssText = `
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 13px;
+        font-weight: 500;
+      `
+
+      const toggle = document.createElement('div')
+      toggle.style.cssText = `
+        width: 44px;
+        height: 24px;
+        background: ${isActive ? 'rgba(59, 130, 246, 0.9)' : 'rgba(255, 255, 255, 0.15)'};
+        border-radius: 12px;
+        position: relative;
+        cursor: pointer;
+        transition: background 0.3s;
+        border: 1px solid ${isActive ? 'rgba(59, 130, 246, 1)' : 'rgba(255, 255, 255, 0.2)'};
+      `
+
+      const knob = document.createElement('div')
+      knob.style.cssText = `
+        width: 18px;
+        height: 18px;
+        background: white;
+        border-radius: 50%;
+        position: absolute;
+        top: 2px;
+        left: ${isActive ? '22px' : '2px'};
+        transition: left 0.3s;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      `
+
+      toggle.appendChild(knob)
+
+      toggle.onclick = () => {
+        const newState = onChange()
+        toggle.style.background = newState ? 'rgba(59, 130, 246, 0.9)' : 'rgba(255, 255, 255, 0.15)'
+        toggle.style.borderColor = newState ? 'rgba(59, 130, 246, 1)' : 'rgba(255, 255, 255, 0.2)'
+        knob.style.left = newState ? '22px' : '2px'
       }
-      btn.onmouseleave = () => {
-        btn.style.background = active ? 'rgba(59, 130, 246, 0.8)' : 'rgba(255, 255, 255, 0.1)'
+
+      toggle.onmouseenter = () => {
+        toggle.style.opacity = '0.8'
       }
-      btn.onclick = onClick
-      return btn
+      toggle.onmouseleave = () => {
+        toggle.style.opacity = '1'
+      }
+
+      container.appendChild(labelEl)
+      container.appendChild(toggle)
+
+      return { container, toggle, knob }
     }
 
     // Free Look toggle
-    this.freeLookBtn = createButton(
-      this.freeLook ? 'Free Look' : 'Follow',
-      this.freeLook,
-      () => {
-        this.freeLook = !this.freeLook
-        this.freeLookBtn.textContent = this.freeLook ? 'Free Look' : 'Follow'
-        this.freeLookBtn.style.background = this.freeLook ? 'rgba(59, 130, 246, 0.8)' : 'rgba(255, 255, 255, 0.1)'
-      }
-    )
+    const freeLookToggle = createToggle('Free Look', this.freeLook, () => {
+      this.freeLook = !this.freeLook
+      this.c.canvas.style.cursor = this.freeLook ? 'grab' : 'default'
+      return this.freeLook
+    })
+    this.freeLookToggle = freeLookToggle
 
     // Grid toggle
-    this.gridBtn = createButton(
-      this.showGrid ? 'Grid On' : 'Grid Off',
-      this.showGrid,
-      () => {
-        this.showGrid = !this.showGrid
-        this.gridBtn.textContent = this.showGrid ? 'Grid On' : 'Grid Off'
-        this.gridBtn.style.background = this.showGrid ? 'rgba(59, 130, 246, 0.8)' : 'rgba(255, 255, 255, 0.1)'
-      }
-    )
+    const gridToggle = createToggle('Grid', this.showGrid, () => {
+      this.showGrid = !this.showGrid
+      return this.showGrid
+    })
+    this.gridToggle = gridToggle
     
     // Axes toggle
-    this.axesBtn = createButton(
-      this.showAxes ? 'Axes On' : 'Axes Off',
-      this.showAxes,
-      () => {
-        this.showAxes = !this.showAxes
-        this.axesBtn.textContent = this.showAxes ? 'Axes On' : 'Axes Off'
-        this.axesBtn.style.background = this.showAxes ? 'rgba(59, 130, 246, 0.8)' : 'rgba(255, 255, 255, 0.1)'
-      }
-    )
+    const axesToggle = createToggle('Axes', this.showAxes, () => {
+      this.showAxes = !this.showAxes
+      return this.showAxes
+    })
+    this.axesToggle = axesToggle
+
+    // Divider
+    const divider = document.createElement('div')
+    divider.style.cssText = `
+      height: 1px;
+      background: rgba(255, 255, 255, 0.1);
+      margin: 4px 0;
+    `
 
     // Zoom controls container
     const zoomContainer = document.createElement('div')
@@ -190,24 +237,56 @@ class Camera {
       display: flex;
       gap: 8px;
       align-items: center;
+      padding-top: 4px;
     `
 
-    const zoomOutBtn = createButton('−', false, () => {
+    const createZoomButton = (text, onClick) => {
+      const btn = document.createElement('button')
+      btn.textContent = text
+      btn.style.cssText = `
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        padding: 8px;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 600;
+        transition: all 0.2s;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      `
+      btn.onmouseenter = () => {
+        btn.style.background = 'rgba(255, 255, 255, 0.2)'
+        btn.style.borderColor = 'rgba(255, 255, 255, 0.3)'
+      }
+      btn.onmouseleave = () => {
+        btn.style.background = 'rgba(255, 255, 255, 0.1)'
+        btn.style.borderColor = 'rgba(255, 255, 255, 0.2)'
+      }
+      btn.onclick = onClick
+      return btn
+    }
+
+    const zoomOutBtn = createZoomButton('−', () => {
       this.zoom = Math.max(this.minZoom, this.zoom / 1.2)
     })
-    zoomOutBtn.style.padding = '8px 12px'
 
-    const zoomInBtn = createButton('+', false, () => {
+    const zoomInBtn = createZoomButton('+', () => {
       this.zoom = Math.min(this.maxZoom, this.zoom * 1.2)
     })
-    zoomInBtn.style.padding = '8px 12px'
 
     const zoomLabel = document.createElement('span')
     zoomLabel.style.cssText = `
-      color: rgba(255, 255, 255, 0.7);
-      font-size: 12px;
-      min-width: 45px;
+      color: rgba(255, 255, 255, 0.8);
+      font-size: 13px;
+      font-weight: 500;
+      flex: 1;
       text-align: center;
+      font-variant-numeric: tabular-nums;
     `
     
     // Update zoom label periodically
@@ -219,9 +298,10 @@ class Camera {
     zoomContainer.appendChild(zoomLabel)
     zoomContainer.appendChild(zoomInBtn)
 
-    content.appendChild(this.freeLookBtn)
-    content.appendChild(this.gridBtn)
-    content.appendChild(this.axesBtn)
+    content.appendChild(freeLookToggle.container)
+    content.appendChild(gridToggle.container)
+    content.appendChild(axesToggle.container)
+    content.appendChild(divider)
     content.appendChild(zoomContainer)
 
     panel.appendChild(header)
@@ -234,16 +314,31 @@ class Camera {
   _setupControls() {
     const canvas = this.c.canvas
 
-    // Mouse wheel zoom
+    // Mouse wheel zoom at cursor position
     canvas.addEventListener('wheel', (e) => {
       e.preventDefault()
+      
+      const rect = canvas.getBoundingClientRect()
+      const mouseX = e.clientX - rect.left
+      const mouseY = e.clientY - rect.top
+      
+      // World position before zoom
+      const worldX = (mouseX / this.zoom) - this.pos.x
+      const worldY = (mouseY / this.zoom) - this.pos.y
+      
       const delta = e.deltaY > 0 ? 0.9 : 1.1
-      this.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.zoom * delta))
+      const newZoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.zoom * delta))
+      
+      // Adjust position to keep world point under cursor
+      this.pos.x = (mouseX / newZoom) - worldX
+      this.pos.y = (mouseY / newZoom) - worldY
+      
+      this.zoom = newZoom
     }, { passive: false })
 
     // Mouse drag to pan (only in free look mode)
     canvas.addEventListener('mousedown', (e) => {
-      if (e.button === 0 && this.freeLook) { // Left click only works in free look
+      if (e.button === 0 && this.freeLook) {
         this.isDragging = true
         this.dragStart = { x: e.clientX, y: e.clientY }
         this.lastPos = { x: this.pos.x, y: this.pos.y }
@@ -274,12 +369,6 @@ class Camera {
       }
     })
 
-    // Update cursor based on free look mode
-    const updateCursor = () => {
-      canvas.style.cursor = this.freeLook ? 'grab' : 'default'
-    }
-    updateCursor()
-
     // Touch controls
     canvas.addEventListener('touchstart', (e) => {
       e.preventDefault()
@@ -296,11 +385,20 @@ class Camera {
         this.isDragging = false
         const touch1 = e.touches[0]
         const touch2 = e.touches[1]
+        
+        // Calculate initial distance and center point
         this.touchDistance = Math.hypot(
           touch2.clientX - touch1.clientX,
           touch2.clientY - touch1.clientY
         )
-        this.lastTouchZoom = this.zoom
+        
+        const rect = canvas.getBoundingClientRect()
+        this.touchCenter = {
+          x: ((touch1.clientX + touch2.clientX) / 2) - rect.left,
+          y: ((touch1.clientY + touch2.clientY) / 2) - rect.top
+        }
+        
+        this.lastZoom = this.zoom
       }
     }, { passive: false })
 
@@ -314,22 +412,29 @@ class Camera {
         this.pos.x = this.lastPos.x + dx
         this.pos.y = this.lastPos.y + dy
       } else if (e.touches.length === 2) {
-        // Pinch zoom with proper sensitivity
+        // Pinch zoom at touch center
         const touch1 = e.touches[0]
         const touch2 = e.touches[1]
+        
         const currentDistance = Math.hypot(
           touch2.clientX - touch1.clientX,
           touch2.clientY - touch1.clientY
         )
         
         if (this.touchDistance > 0) {
-          // Calculate zoom change incrementally
-          const distanceDelta = currentDistance - this.touchDistance
-          const zoomSensitivity = 0.005 // Lower = slower zoom
-          const zoomChange = 1 + (distanceDelta * zoomSensitivity)
+          // Calculate zoom factor based on distance ratio
+          const scale = currentDistance / this.touchDistance
+          const newZoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.lastZoom * scale))
           
-          this.zoom = Math.max(this.minZoom, Math.min(this.maxZoom, this.zoom * zoomChange))
-          this.touchDistance = currentDistance // Update for next frame
+          // World position at touch center before zoom
+          const worldX = (this.touchCenter.x / this.lastZoom) - this.lastPos.x
+          const worldY = (this.touchCenter.y / this.lastZoom) - this.lastPos.y
+          
+          // Adjust position to keep world point at touch center
+          this.pos.x = (this.touchCenter.x / newZoom) - worldX
+          this.pos.y = (this.touchCenter.y / newZoom) - worldY
+          
+          this.zoom = newZoom
         }
       }
     }, { passive: false })
@@ -349,7 +454,6 @@ class Camera {
         }
       }
     }, { passive: false })
-
   }
 
   update() {

@@ -4,9 +4,7 @@ class Screen {
     this.height = height
     this.aspectRatio = width / height
     this.options = {
-      title: 'Interactive Canvas Display',
-      description:
-        'This canvas provides a modern, responsive drawing surface with hardware acceleration and optimal rendering performance. Perfect for graphics, games, data visualization, and interactive applications.',
+      description:'',
       showDescription: true,
       ...options,
     }
@@ -48,141 +46,122 @@ class Screen {
     const section = document.createElement('div')
     section.className = 'description-section'
 
-    // Create collapsible header
-    const header = document.createElement('div')
-    header.className = 'description-header'
+    // Create toggle button
+    const toggleBtn = document.createElement('button')
+    toggleBtn.className = 'description-toggle'
+    toggleBtn.innerHTML = '◀'
+    toggleBtn.title = 'Toggle description'
     
-    const heading = document.createElement('h1')
-    heading.textContent = this.options.title
-    heading.className = 'screen-title'
-
-    const collapseBtn = document.createElement('button')
-    collapseBtn.textContent = '−'
-    collapseBtn.className = 'collapse-btn'
-    collapseBtn.setAttribute('aria-label', 'Toggle description')
-
-    header.appendChild(heading)
-    header.appendChild(collapseBtn)
-
-    // Create collapsible content
-    const content = document.createElement('div')
-    content.className = 'description-content'
-
+    // Create content wrapper
+    const contentWrapper = document.createElement('div')
+    contentWrapper.className = 'description-content'
+    
     const paragraph = document.createElement('p')
     paragraph.textContent = this.options.description
     paragraph.className = 'screen-description'
 
-    content.appendChild(paragraph)
+    contentWrapper.appendChild(paragraph)
+    section.appendChild(contentWrapper)
+    section.appendChild(toggleBtn)
 
-    section.appendChild(header)
-    section.appendChild(content)
-
-    // Track collapse state
-    let isCollapsed = false
-
-    // Style the description section as overlay - sleek and minimal
+    // Style the description section as left-side panel
     Object.assign(section.style, {
       position: 'absolute',
-      top: '12px',
-      left: '50%',
-      transform: 'translateX(-50%)',
-      padding: '12px 16px',
+      top: '20px',
+      left: '20px',
+      width: 'min(320px, 25vw)',
+      maxHeight: 'calc(100vh - 80px)',
       zIndex: '10',
       pointerEvents: 'auto',
-      background: 'rgba(0, 0, 0, 0.75)',
-      backdropFilter: 'blur(16px)',
-      border: '1px solid rgba(255, 255, 255, 0.08)',
+      background: 'linear-gradient(to right, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.4))',
+      backdropFilter: 'blur(12px)',
       borderRadius: '12px',
-      maxWidth: 'min(90vw, 600px)',
+      border: '1px solid rgba(255, 255, 255, 0.06)',
       boxSizing: 'border-box',
-      boxShadow: '0 8px 32px rgba(0, 0, 0, 0.4)',
-    })
-
-    Object.assign(header.style, {
-      display: 'flex',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      gap: '10px',
-      cursor: 'pointer',
-      userSelect: 'none',
-    })
-
-    Object.assign(heading.style, {
-      margin: '0',
-      fontSize: 'clamp(0.875rem, 2.5vw, 1.125rem)',
-      fontWeight: '500',
-      color: '#ffffff',
-      letterSpacing: '-0.01em',
-      lineHeight: '1.3',
-      textAlign: 'left',
-      flex: '1',
-    })
-
-    Object.assign(collapseBtn.style, {
-      background: 'rgba(255, 255, 255, 0.08)',
-      border: '1px solid rgba(255, 255, 255, 0.12)',
-      borderRadius: '6px',
-      color: 'rgba(255, 255, 255, 0.7)',
-      fontSize: '16px',
-      width: '24px',
-      height: '24px',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      cursor: 'pointer',
-      transition: 'all 0.2s ease',
-      padding: '0',
-      lineHeight: '1',
-      flexShrink: '0',
-      pointerEvents: 'auto',
-    })
-
-    Object.assign(content.style, {
-      maxHeight: '120px',
+      boxShadow: '8px 0 32px rgba(0, 0, 0, 0.5)',
+      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
       overflow: 'hidden',
-      transition: 'max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, margin-top 0.3s ease',
-      opacity: '1',
-      marginTop: '8px',
+    })
+
+    // Style content wrapper
+    Object.assign(contentWrapper.style, {
+      padding: '20px',
+      maxHeight: 'calc(100vh - 120px)',
+      overflow: 'auto',
+      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     })
 
     Object.assign(paragraph.style, {
       margin: '0',
-      fontSize: 'clamp(0.75rem, 2vw, 0.875rem)',
-      lineHeight: '1.5',
-      color: 'rgba(255, 255, 255, 0.7)',
+      fontSize: 'clamp(0.8rem, 1.5vw, 0.95rem)',
+      lineHeight: '1.6',
+      color: 'rgba(255, 255, 255, 0.75)',
       textAlign: 'left',
     })
 
-    // Hover effect for button
-    collapseBtn.addEventListener('mouseenter', () => {
-      collapseBtn.style.background = 'rgba(255, 255, 255, 0.15)'
-      collapseBtn.style.color = 'rgba(255, 255, 255, 0.9)'
-      collapseBtn.style.borderColor = 'rgba(255, 255, 255, 0.2)'
+    // Style toggle button
+    Object.assign(toggleBtn.style, {
+      position: 'absolute',
+      top: '12px',
+      right: '12px',
+      width: '32px',
+      height: '32px',
+      padding: '0',
+      border: '1px solid rgba(255, 255, 255, 0.1)',
+      borderRadius: '8px',
+      background: 'rgba(0, 0, 0, 0.6)',
+      color: 'rgba(255, 255, 255, 0.7)',
+      fontSize: '14px',
+      cursor: 'pointer',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      transition: 'all 0.2s ease',
+      zIndex: '11',
     })
 
-    collapseBtn.addEventListener('mouseleave', () => {
-      collapseBtn.style.background = 'rgba(255, 255, 255, 0.08)'
-      collapseBtn.style.color = 'rgba(255, 255, 255, 0.7)'
-      collapseBtn.style.borderColor = 'rgba(255, 255, 255, 0.12)'
+    // Add hover effect to button
+    toggleBtn.addEventListener('mouseenter', () => {
+      toggleBtn.style.background = 'rgba(255, 255, 255, 0.1)'
+      toggleBtn.style.color = 'rgba(255, 255, 255, 0.9)'
+    })
+    
+    toggleBtn.addEventListener('mouseleave', () => {
+      toggleBtn.style.background = 'rgba(0, 0, 0, 0.6)'
+      toggleBtn.style.color = 'rgba(255, 255, 255, 0.7)'
     })
 
-    // Toggle collapse
-    const toggleCollapse = () => {
+    // Toggle functionality
+    let isCollapsed = false
+    toggleBtn.addEventListener('click', () => {
       isCollapsed = !isCollapsed
+      
       if (isCollapsed) {
-        content.style.maxHeight = '0'
-        content.style.opacity = '0'
-        content.style.marginTop = '0'
-        collapseBtn.textContent = '+'
+        contentWrapper.style.maxHeight = '0'
+        contentWrapper.style.padding = '0 20px'
+        contentWrapper.style.opacity = '0'
+        section.style.width = '56px'
+        section.style.height = '56px'
+        section.style.background = 'rgba(0, 0, 0, 0.75)'
+        toggleBtn.innerHTML = '▶'
+        toggleBtn.style.position = 'relative'
+        toggleBtn.style.top = '0'
+        toggleBtn.style.right = '0'
+        toggleBtn.style.margin = '12px'
       } else {
-        content.style.maxHeight = '120px'
-        content.style.opacity = '1'
-        content.style.marginTop = '8px'
-        collapseBtn.textContent = '−'
+        contentWrapper.style.maxHeight = 'calc(100vh - 120px)'
+        contentWrapper.style.padding = '20px'
+        contentWrapper.style.opacity = '1'
+        section.style.width = 'min(320px, 25vw)'
+        section.style.height = 'auto'
+        section.style.background = 'linear-gradient(to right, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.4))'
+        toggleBtn.innerHTML = '◀'
+        toggleBtn.style.position = 'absolute'
+        toggleBtn.style.top = '12px'
+        toggleBtn.style.right = '12px'
+        toggleBtn.style.margin = '0'
       }
-    }
-
-    header.addEventListener('click', toggleCollapse)
+    })
 
     return section
   }
@@ -300,22 +279,12 @@ class Screen {
     return this.canvas.getContext(type, defaultOptions)
   }
 
-  setTitle(title) {
-    document.title = title
-    if (this.options.showDescription) {
-      const titleElement = this.container.querySelector('.screen-title')
-      if (titleElement) {
-        titleElement.textContent = title
-      }
-    }
-  }
-
   setDescription(description) {
     this.options.description = description
     if (this.options.showDescription) {
       const descElement = this.container.querySelector('.screen-description')
       if (descElement) {
-        descElement.textContent = description
+        descElement.innerHTML = description
       }
     }
   }
